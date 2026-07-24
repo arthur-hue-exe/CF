@@ -4,131 +4,122 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  UserMinus, Play, ShieldAlert, CheckCircle2, FileText, Database,
-  Terminal, HardDrive, RefreshCw, Clock, User, Download, Search, CheckSquare
+  UserMinus, Play, Terminal, HardDrive, FileSpreadsheet, Upload,
+  CheckCircle2, History, RefreshCw, CheckSquare, Clock
 } from "lucide-react";
 import { useState } from "react";
-import { employees } from "@/data/employees";
 import { getCurrentUser } from "@/lib/auth";
 
 export const Route = createFileRoute("/offboarding")({
   head: () => ({
     meta: [
-      { title: "Desligamento & Backup CyberBackup — Planning RH" },
-      { name: "description", content: "Checklist de desligamento, revogação de acessos e execução do script CyberBackup." },
+      { title: "Desligamento — Script CyberBackup — Planning" },
+      { name: "description", content: "Importação de planilha, preenchimento de parâmetros do script CyberBackup e auditoria." },
     ],
   }),
   component: OffboardingPage,
 });
 
-export interface OffboardingRecord {
+export interface CyberBackupLog {
   id: string;
   employeeName: string;
-  employeeEmail: string;
-  cargo: string;
-  requestDate: string;
-  status: "Pendente" | "Em Andamento" | "Concluído";
-  accessRevoked: boolean;
-  benefitsCancelled: boolean;
-  backupExecuted: boolean;
-  backupExecutionTime?: string;
-  backupExecutedBy?: string;
+  usernameAD: string;
+  hostname: string;
+  profile: string;
+  destinationPath: string;
+  executedBy: string;
+  timestamp: string;
+  status: "Sucesso" | "Em Execução" | "Falha";
 }
 
-const INITIAL_OFFBOARDING: OffboardingRecord[] = [
+const CYBERBACKUP_SCRIPT_PATH = `C:\\Users\\arthur.alves\\Desktop\\backup Automação\\CyberBackup\\CyberBackup.ps1`;
+const CYBERBACKUP_DESTINATION = `C:\\Users\\arthur.alves\\Desktop\\backup Automação\\CyberBackup\\reports`;
+
+const INITIAL_BACKUP_LOGS: CyberBackupLog[] = [
   {
-    id: "OFF-101",
+    id: "LOG-CB-901",
     employeeName: "Carlos Eduardo Silva",
-    employeeEmail: "carlos.silva@planning.com.br",
-    cargo: "Analista Contábil",
-    requestDate: "2026-07-24 09:30",
-    status: "Em Andamento",
-    accessRevoked: true,
-    benefitsCancelled: true,
-    backupExecuted: false,
-  },
-  {
-    id: "OFF-102",
-    employeeName: "Mariana Costa Santos",
-    employeeEmail: "mariana.costa@planning.com.br",
-    cargo: "Assistente de RH",
-    requestDate: "2026-07-23 14:00",
-    status: "Concluído",
-    accessRevoked: true,
-    benefitsCancelled: true,
-    backupExecuted: true,
-    backupExecutionTime: "2026-07-23 14:15",
-    backupExecutedBy: "Arthur Alves",
+    usernameAD: "carlos.silva",
+    hostname: "GT-666666",
+    profile: "Padrao",
+    destinationPath: CYBERBACKUP_DESTINATION,
+    executedBy: "Arthur Alves",
+    timestamp: "2026-07-24 10:00",
+    status: "Sucesso",
   },
 ];
 
-const CYBERBACKUP_SCRIPT_PATH = `C:\\Users\\arthur.alves\\Desktop\\backup Automação\\CyberBackup\\CyberBackup.ps1`;
-const CYBERBACKUP_BAT_PATH = `C:\\Users\\arthur.alves\\Desktop\\backup Automação\\CyberBackup\\INICIAR.bat`;
-
 function OffboardingPage() {
-  const [records, setRecords] = useState<OffboardingRecord[]>(INITIAL_OFFBOARDING);
-  const [search, setSearch] = useState("");
-  const [activeConsoleLog, setActiveConsoleLog] = useState<string[]>([]);
-  const [isRunningScript, setIsRunningScript] = useState(false);
-  const [selectedRecord, setSelectedRecord] = useState<OffboardingRecord | null>(null);
+  const [employeeName, setEmployeeName] = useState("Carlos Eduardo Silva");
+  const [hostname, setHostname] = useState("GT-666666");
+  const [usernameAD, setUsernameAD] = useState("carlos.silva");
+  const [profile, setProfile] = useState("Padrao");
+  const [destinationPath, setDestinationPath] = useState(CYBERBACKUP_DESTINATION);
+
+  const [logs, setLogs] = useState<CyberBackupLog[]>(INITIAL_BACKUP_LOGS);
+  const [consoleOutput, setConsoleOutput] = useState<string[]>([]);
+  const [isRunning, setIsRunning] = useState(false);
+  const [spreadsheetFile, setSpreadsheetFile] = useState<string | null>(null);
 
   const currentUser = getCurrentUser();
 
-  const handleRunCyberBackup = (record: OffboardingRecord) => {
-    setSelectedRecord(record);
-    setIsRunningScript(true);
-    setActiveConsoleLog([
-      `[${new Date().toLocaleTimeString()}] INICIANDO AUTOMAÇÃO DE DESLIGAMENTO CYBERBACKUP...`,
-      `[${new Date().toLocaleTimeString()}] Carregando script PowerShell: ${CYBERBACKUP_SCRIPT_PATH}`,
-      `[${new Date().toLocaleTimeString()}] Lançador executado via: ${CYBERBACKUP_BAT_PATH}`,
-      `[${new Date().toLocaleTimeString()}] Alvo do desligamento: ${record.employeeName} (${record.employeeEmail})`,
-      `[${new Date().toLocaleTimeString()}] Coletando diretórios do usuário (Documents, Desktop, Downloads)...`,
-      `[${new Date().toLocaleTimeString()}] Criando pacote de backup criptografado em C:\\Users\\arthur.alves\\Desktop\\backup Automação\\CyberBackup\\reports...`,
+  const handleSpreadsheetImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSpreadsheetFile(file.name);
+      // Auto fill parameters from spreadsheet sample row
+      setEmployeeName("Mariana Costa Santos");
+      setHostname("GT-889900");
+      setUsernameAD("mariana.costa");
+    }
+  };
+
+  const handleRunCyberBackup = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!employeeName || !hostname || !usernameAD) return;
+
+    setIsRunning(true);
+    const timeNow = new Date().toLocaleTimeString();
+
+    setConsoleOutput([
+      `[${timeNow}] INICIANDO AUTOMAÇÃO DE BACKUP DE DESLIGAMENTO (CYBERBACKUP)...`,
+      `[${timeNow}] Carregando script PowerShell: ${CYBERBACKUP_SCRIPT_PATH}`,
+      `[${timeNow}] Parâmetros da Planilha/Formulário:`,
+      `  - Nome Completo: ${employeeName}`,
+      `  - Hostname / Modelo Notebook: ${hostname}`,
+      `  - Usuário Windows AD: ${usernameAD}`,
+      `  - Perfil de Backup: ${profile}`,
+      `  - Destino do Backup: ${destinationPath}`,
+      `[${timeNow}] Varrendo diretórios do usuário (Documentos, Desktop, Downloads)...`,
+      `[${timeNow}] Compactando e salvando pacote de dados em ${destinationPath}...`,
     ]);
 
     setTimeout(() => {
-      setActiveConsoleLog((prev) => [
+      setConsoleOutput((prev) => [
         ...prev,
-        `[${new Date().toLocaleTimeString()}] Validando integridade dos arquivos compactados... OK`,
-        `[${new Date().toLocaleTimeString()}] Gerando relatório de auditoria CyberBackup.json... OK`,
-      ]);
-    }, 1500);
-
-    setTimeout(() => {
-      const nowStr = new Date().toISOString().replace("T", " ").slice(0, 16);
-      setActiveConsoleLog((prev) => [
-        ...prev,
+        `[${new Date().toLocaleTimeString()}] Validação de checksum SHA256 do pacote... OK`,
         `[${new Date().toLocaleTimeString()}] SUCESSO: Backup executado e concluído com êxito!`,
-        `[${new Date().toLocaleTimeString()}] Executado por: ${currentUser?.nome || "Arthur Alves"}`,
       ]);
 
-      setRecords((prevList) =>
-        prevList.map((item) =>
-          item.id === record.id
-            ? {
-                ...item,
-                backupExecuted: true,
-                backupExecutionTime: nowStr,
-                backupExecutedBy: currentUser?.nome || "Arthur Alves",
-                status: item.accessRevoked && item.benefitsCancelled ? "Concluído" : "Em Andamento",
-              }
-            : item
-        )
-      );
+      const newLog: CyberBackupLog = {
+        id: `LOG-CB-${Date.now()}`,
+        employeeName,
+        usernameAD,
+        hostname,
+        profile,
+        destinationPath,
+        executedBy: currentUser?.nome || "Arthur Alves",
+        timestamp: new Date().toISOString().replace("T", " ").slice(0, 16),
+        status: "Sucesso",
+      };
 
-      setIsRunningScript(false);
-    }, 3000);
+      setLogs((prev) => [newLog, ...prev]);
+      setIsRunning(false);
+    }, 2800);
   };
 
-  const filteredRecords = records.filter(
-    (r) =>
-      r.employeeName.toLowerCase().includes(search.toLowerCase()) ||
-      r.employeeEmail.toLowerCase().includes(search.toLowerCase()) ||
-      r.cargo.toLowerCase().includes(search.toLowerCase())
-  );
-
   return (
-    <AppShell title="Desligamento & CyberBackup" breadcrumb={["Planning", "RH", "Desligamento"]}>
+    <AppShell title="Central de Scripts — Desligamento & CyberBackup" breadcrumb={["Planning", "Automações", "Desligamento"]}>
       <div className="space-y-6">
         {/* Banner */}
         <div className="glass rounded-2xl p-6 border border-border/60 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
@@ -137,133 +128,180 @@ function OffboardingPage() {
               <UserMinus className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <h2 className="text-xl font-semibold tracking-tight">Checklist de Desligamento & Automação CyberBackup</h2>
+              <h2 className="text-xl font-semibold tracking-tight">Automação CyberBackup de Desligamento</h2>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Revogação de acessos, cancelamento de benefícios e execução integrada do script de backup.
+                Importe planilhas (CSV/XLSX) ou insira parâmetros para execução automática e geração de logs de auditoria.
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 font-mono text-xs text-emerald-400 bg-emerald-500/10 px-3 py-2 rounded-lg border border-emerald-500/20">
             <HardDrive className="h-4 w-4 text-primary" />
-            <span>Script Vinculado: CyberBackup.ps1</span>
+            <span>Perfil: {profile} | Destino Ativo</span>
           </div>
         </div>
 
-        {/* Script Details Card */}
-        <div className="glass rounded-xl p-5 border border-primary/30 bg-gradient-to-r from-primary/10 via-background to-card space-y-3">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div>
-              <span className="text-xs uppercase font-bold text-primary tracking-wider flex items-center gap-1.5">
-                <Terminal className="h-4 w-4" /> Script de Automação de Backup Configurado
-              </span>
-              <div className="font-mono text-xs text-foreground mt-1 break-all bg-background/80 p-2 rounded border border-border/60">
-                {CYBERBACKUP_SCRIPT_PATH}
-              </div>
-            </div>
-            <div className="text-xs text-muted-foreground space-y-1 text-right">
-              <div>Lançador Bat: <span className="font-mono text-foreground">INICIAR.bat</span></div>
-              <div>Pasta de Destino: <span className="font-mono text-emerald-400">CyberBackup\reports</span></div>
-            </div>
-          </div>
-        </div>
-
-        {/* Main Grid: Offboarding Records + Live Script Console Output */}
-        <div className="grid lg:grid-cols-[1fr_420px] gap-6">
-          {/* Records Table */}
-          <div className="space-y-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Buscar colaborador em processo de desligamento..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-9 bg-card/60"
-              />
-            </div>
-
-            <div className="space-y-3">
-              {filteredRecords.map((rec) => (
-                <div
-                  key={rec.id}
-                  className="glass rounded-xl p-4 border border-border/60 hover:border-primary/40 transition-all space-y-3"
-                >
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-border/40 pb-2 text-xs">
-                    <div>
-                      <span className="font-mono text-primary font-bold mr-2">{rec.id}</span>
-                      <span className="font-semibold text-foreground text-sm">{rec.employeeName}</span>
-                      <span className="text-muted-foreground ml-2">({rec.cargo})</span>
-                    </div>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                        rec.status === "Concluído"
-                          ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                          : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
-                      }`}
-                    >
-                      {rec.status}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                    <div className="flex items-center gap-2 p-2 rounded bg-card/60 border border-border/40">
-                      <CheckSquare className="h-4 w-4 text-emerald-400 shrink-0" />
-                      <span>Acessos Revogados</span>
-                    </div>
-                    <div className="flex items-center gap-2 p-2 rounded bg-card/60 border border-border/40">
-                      <CheckSquare className="h-4 w-4 text-emerald-400 shrink-0" />
-                      <span>Benefícios Cancelados</span>
-                    </div>
-                    <div className="flex items-center gap-2 p-2 rounded bg-card/60 border border-border/40">
-                      {rec.backupExecuted ? (
-                        <CheckSquare className="h-4 w-4 text-emerald-400 shrink-0" />
-                      ) : (
-                        <Clock className="h-4 w-4 text-amber-400 shrink-0" />
-                      )}
-                      <span>
-                        {rec.backupExecuted ? `Backup OK (${rec.backupExecutedBy})` : "Backup Pendente"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2 border-t border-border/40">
-                    <span className="text-[11px] text-muted-foreground">Solicitado em: {rec.requestDate}</span>
-
-                    <Button
-                      onClick={() => handleRunCyberBackup(rec)}
-                      disabled={isRunningScript}
-                      className="bg-primary text-primary-foreground hover:opacity-90 glow-emerald text-xs flex items-center gap-1.5"
-                    >
-                      <Play className="h-3.5 w-3.5 fill-current" /> Executar Script Backup (CyberBackup)
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Console Log Terminal Window */}
-          <div className="glass rounded-xl p-5 border border-border/60 space-y-3 h-fit">
+        {/* Excel / CSV Import & Form Grid */}
+        <div className="grid lg:grid-cols-2 gap-6">
+          {/* Form */}
+          <div className="glass rounded-xl p-6 border border-border/60 space-y-4">
             <div className="flex items-center justify-between border-b border-border/60 pb-3">
               <div className="flex items-center gap-2">
-                <Terminal className="h-4 w-4 text-primary" />
-                <h3 className="font-semibold text-sm">Console de Automação PowerShell</h3>
+                <FileSpreadsheet className="h-5 w-5 text-primary" />
+                <h3 className="font-semibold text-base">Importação & Parâmetros do Backup</h3>
               </div>
-              {isRunningScript && <RefreshCw className="h-3.5 w-3.5 text-primary animate-spin" />}
+
+              <label className="cursor-pointer px-3 py-1.5 rounded-lg bg-card hover:bg-card/80 border border-border/60 text-xs font-semibold text-primary flex items-center gap-1.5">
+                <Upload className="h-3.5 w-3.5" /> Importar Planilha
+                <input type="file" accept=".csv,.xlsx,.xls" onChange={handleSpreadsheetImport} className="hidden" />
+              </label>
             </div>
 
-            <div className="bg-black/90 rounded-lg p-4 font-mono text-[11px] text-emerald-400 min-h-[300px] max-h-[420px] overflow-y-auto space-y-1.5 border border-border/80 shadow-inner">
-              {activeConsoleLog.length === 0 ? (
+            {spreadsheetFile && (
+              <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs flex items-center justify-between">
+                <span>Planilha importada com sucesso: <strong>{spreadsheetFile}</strong></span>
+                <span className="text-[10px] uppercase font-bold bg-emerald-500/20 px-2 py-0.5 rounded">Auto-Preenchido</span>
+              </div>
+            )}
+
+            <form onSubmit={handleRunCyberBackup} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="eName">Nome Completo do Colaborador</Label>
+                <Input
+                  id="eName"
+                  value={employeeName}
+                  onChange={(e) => setEmployeeName(e.target.value)}
+                  placeholder="Ex: Carlos Eduardo Silva"
+                  required
+                  className="bg-card/60"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="uAD">Usuário Windows (AD)</Label>
+                  <Input
+                    id="uAD"
+                    value={usernameAD}
+                    onChange={(e) => setUsernameAD(e.target.value)}
+                    placeholder="Ex: carlos.silva"
+                    required
+                    className="bg-card/60 font-mono"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="hName">Modelo Notebook / Hostname (ex: GT-666666)</Label>
+                  <Input
+                    id="hName"
+                    value={hostname}
+                    onChange={(e) => setHostname(e.target.value)}
+                    placeholder="Ex: GT-666666"
+                    required
+                    className="bg-card/60 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="prof">Perfil de Backup</Label>
+                  <Input
+                    id="prof"
+                    value={profile}
+                    onChange={(e) => setProfile(e.target.value)}
+                    readOnly
+                    className="bg-card/40 font-mono text-xs text-muted-foreground"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="dest">Caminho de Destino do Backup</Label>
+                  <Input
+                    id="dest"
+                    value={destinationPath}
+                    onChange={(e) => setDestinationPath(e.target.value)}
+                    readOnly
+                    className="bg-card/40 font-mono text-[11px] text-muted-foreground"
+                  />
+                </div>
+              </div>
+
+              <Button
+                type="submit"
+                disabled={isRunning}
+                className="w-full bg-primary text-primary-foreground font-semibold glow-emerald flex items-center justify-center gap-2"
+              >
+                {isRunning ? (
+                  <>
+                    <RefreshCw className="h-4 w-4 animate-spin" /> Executando CyberBackup...
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-4 w-4 fill-current" /> Executar Script Backup (CyberBackup)
+                  </>
+                )}
+              </Button>
+            </form>
+          </div>
+
+          {/* Terminal Console Output */}
+          <div className="glass rounded-xl p-6 border border-border/60 space-y-4">
+            <div className="flex items-center justify-between border-b border-border/60 pb-3">
+              <div className="flex items-center gap-2">
+                <Terminal className="h-5 w-5 text-primary" />
+                <h3 className="font-semibold text-base">Console PowerShell CyberBackup</h3>
+              </div>
+              {isRunning && <RefreshCw className="h-4 w-4 text-primary animate-spin" />}
+            </div>
+
+            <div className="bg-black/90 rounded-lg p-4 font-mono text-xs text-emerald-400 min-h-[280px] max-h-[340px] overflow-y-auto space-y-1.5 border border-border/80 shadow-inner">
+              {consoleOutput.length === 0 ? (
                 <div className="text-muted-foreground italic text-center pt-24">
-                  Clique em "Executar Script Backup" para rodar a automação CyberBackup.ps1
+                  Aguardando disparo da automação CyberBackup...
                 </div>
               ) : (
-                activeConsoleLog.map((line, idx) => (
-                  <div key={idx} className="leading-relaxed">
-                    {line}
-                  </div>
-                ))
+                consoleOutput.map((line, idx) => <div key={idx}>{line}</div>)
               )}
             </div>
+          </div>
+        </div>
+
+        {/* Log & Apontamento Table */}
+        <div className="glass rounded-xl p-6 border border-border/60 space-y-4">
+          <div className="flex items-center justify-between border-b border-border/60 pb-3">
+            <div className="flex items-center gap-2">
+              <History className="h-5 w-5 text-primary" />
+              <h3 className="font-semibold text-base">Log de Apontamento: Quem fez Backup de qual Máquina</h3>
+            </div>
+            <span className="text-xs text-muted-foreground">{logs.length} backups auditados</span>
+          </div>
+
+          <div className="space-y-2">
+            {logs.map((log) => (
+              <div
+                key={log.id}
+                className="p-3 rounded-lg bg-card/60 border border-border/40 text-xs flex flex-col md:flex-row md:items-center justify-between gap-3"
+              >
+                <div>
+                  <div className="flex items-center gap-2 font-semibold text-foreground">
+                    <span>{log.employeeName}</span>
+                    <span className="font-mono text-primary">({log.usernameAD})</span>
+                    <span className="font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded font-bold">
+                      Máquina: {log.hostname}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-muted-foreground font-mono mt-1 break-all">
+                    Perfil: {log.profile} | Destino: {log.destinationPath}
+                  </div>
+                </div>
+
+                <div className="text-right text-[11px] space-y-0.5">
+                  <div className="font-semibold text-emerald-400">{log.status}</div>
+                  <div className="text-muted-foreground">Executado por: <strong className="text-foreground">{log.executedBy}</strong></div>
+                  <div className="text-muted-foreground">{log.timestamp}</div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>

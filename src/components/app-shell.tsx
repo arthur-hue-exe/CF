@@ -1,10 +1,8 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
-  LayoutDashboard, Users, UserPlus, UserMinus, FileText, FileSpreadsheet,
-  Calculator, HeartHandshake, GraduationCap, Bell, Upload, BarChart3,
-  Search, Settings, Sparkles, Command, LifeBuoy, Building2, LogOut,
-  ChevronLeft, ChevronRight, Lock, BookOpen, Clock
+  LayoutDashboard, UserPlus, UserMinus, FileText, Settings, Command,
+  LogOut, ChevronLeft, ChevronRight, Lock, BookOpen, Terminal, HardDrive
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import type { ComponentType } from "react";
@@ -22,50 +20,22 @@ type NavSection = { group: string; items: NavItem[] };
 
 const NAV: NavSection[] = [
   {
-    group: "Visão geral",
+    group: "Visão Geral",
     items: [
-      { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { to: "/ai", label: "Planning IA (GenKit)", icon: Sparkles, highlight: true },
+      { to: "/dashboard", label: "Dashboard Central de Scripts", icon: LayoutDashboard },
     ],
   },
   {
-    group: "Suporte & Chamados TI",
+    group: "Central de Automações & Scripts",
     items: [
-      { to: "/tickets", label: "Chamados TI", icon: LifeBuoy, highlight: true },
-      { to: "/sla", label: "Painel SLA & Prazos", icon: Clock },
-    ],
-  },
-  {
-    group: "Segurança & Conhecimento",
-    items: [
-      { to: "/vault", label: "Cofre de Senhas", icon: Lock, highlight: true },
+      { to: "/admission", label: "Admissão — Executar Script", icon: UserPlus, highlight: true },
+      { to: "/offboarding", label: "Desligamento — CyberBackup", icon: UserMinus, highlight: true },
+      { to: "/vault", label: "Cofre de Senhas", icon: Lock },
       { to: "/kb", label: "Base de Conhecimento", icon: BookOpen },
     ],
   },
   {
-    group: "Pessoas & Benefícios",
-    items: [
-      { to: "/benefits", label: "Benefícios", icon: HeartHandshake, highlight: true },
-      { to: "/employees", label: "Colaboradores", icon: Users },
-      { to: "/admission", label: "Admissão", icon: UserPlus },
-      { to: "/offboarding", label: "Desligamento", icon: UserMinus },
-    ],
-  },
-  {
-    group: "Gestão & Automação",
-    items: [
-      { to: "/companies", label: "Empresas", icon: Building2 },
-      { to: "/reports", label: "Relatórios Customizados", icon: BarChart3 },
-      { to: "/documents", label: "Documentos", icon: FileText },
-      { to: "/spreadsheets", label: "Planilhas", icon: FileSpreadsheet },
-      { to: "/payroll", label: "Folha", icon: Calculator },
-      { to: "/alerts", label: "Alertas", icon: Bell },
-      { to: "/upload", label: "Upload IA", icon: Upload },
-      { to: "/training", label: "Treinamentos", icon: GraduationCap },
-    ],
-  },
-  {
-    group: "Sistema",
+    group: "Sistema & Segurança",
     items: [{ to: "/settings", label: "Configurações & Auditoria", icon: Settings }],
   },
 ];
@@ -109,12 +79,12 @@ export function AppShell({ children, title, breadcrumb }: { children: ReactNode;
         {/* Brand Header */}
         <div className="h-16 flex items-center gap-3 px-5 border-b border-sidebar-border overflow-hidden">
           <div className="relative h-8 w-8 rounded-lg bg-primary/15 border border-primary/30 grid place-items-center shrink-0">
-            <div className="h-3.5 w-3.5 rounded-sm bg-gradient-to-br from-primary to-[oklch(0.72_0.14_200)] shadow-[0_0_16px_var(--emerald)]" />
+            <Terminal className="h-4 w-4 text-primary" />
           </div>
           {!isCollapsed && (
             <div className="leading-tight truncate">
-              <div className="text-sm font-bold tracking-tight">Planning</div>
-              <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">RH & TI Unificado</div>
+              <div className="text-sm font-bold tracking-tight">Central de Scripts</div>
+              <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Planning Automações</div>
             </div>
           )}
         </div>
@@ -149,7 +119,7 @@ export function AppShell({ children, title, breadcrumb }: { children: ReactNode;
                           <span className="truncate">{label}</span>
                           {highlight && !active && (
                             <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-primary/15 text-primary border border-primary/30 font-semibold">
-                              Novo
+                              Script
                             </span>
                           )}
                         </>
@@ -173,7 +143,7 @@ export function AppShell({ children, title, breadcrumb }: { children: ReactNode;
                 {!isCollapsed && (
                   <div className="truncate text-left leading-tight">
                     <div className="font-semibold text-foreground text-xs truncate">{currentUser.nome}</div>
-                    <div className="text-[10px] text-muted-foreground truncate">{currentUser.tipo}</div>
+                    <div className="text-[10px] text-muted-foreground truncate">Administrador TI</div>
                   </div>
                 )}
               </div>
@@ -186,31 +156,26 @@ export function AppShell({ children, title, breadcrumb }: { children: ReactNode;
           )}
           {!isCollapsed && (
             <div className="flex items-center justify-between text-[11px] pt-1 px-1">
-              <span>© Planning</span>
+              <span>© Planning Scripts</span>
               <span className="opacity-70">Arthur Alves</span>
             </div>
           )}
         </div>
       </aside>
 
-      {/* Main */}
+      {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 z-10 relative">
         <header className="h-16 border-b border-border/60 backdrop-blur-xl bg-background/70 sticky top-0 z-30">
           <div className="h-full px-4 md:px-8 flex items-center gap-4">
             <div className="flex-1 max-w-xl relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Pesquisar cofres, chamados, artigos KB, relatórios, colaboradores..." className="pl-9 bg-card/50 border-border/60" />
+              <Terminal className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input placeholder="Pesquisar scripts de admissão, desligamento CyberBackup, cofres..." className="pl-9 bg-card/50 border-border/60" />
               <div className="hidden md:flex items-center gap-1 absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground border border-border/60 rounded px-1.5 py-0.5">
                 <Command className="h-3 w-3" /> K
               </div>
             </div>
 
             <div className="ml-auto flex items-center gap-3">
-              <button className="h-9 w-9 grid place-items-center rounded-md border border-border/60 bg-card/50 hover:bg-card relative">
-                <Bell className="h-4 w-4 text-muted-foreground" />
-                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-primary" />
-              </button>
-
               <div className="flex items-center gap-2.5 pl-2 border-l border-border/60">
                 <div className="h-9 w-9 rounded-full bg-gradient-to-br from-primary to-[oklch(0.72_0.14_200)] grid place-items-center text-xs font-semibold text-primary-foreground">
                   {currentUser ? getInitials(currentUser.nome) : "AA"}
@@ -233,7 +198,7 @@ export function AppShell({ children, title, breadcrumb }: { children: ReactNode;
         </main>
 
         <footer className="px-4 md:px-8 py-4 text-[11px] text-muted-foreground border-t border-border/60 flex items-center justify-between">
-          <span>Planning RH & TI Plataforma Unificada</span>
+          <span>Central de Scripts Planning RH & TI Plataforma Standalone EXE</span>
           <span className="opacity-70">Desenvolvido por Arthur Alves</span>
         </footer>
       </div>
